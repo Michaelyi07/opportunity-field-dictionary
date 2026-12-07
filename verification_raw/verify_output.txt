@@ -1,0 +1,49 @@
+== Environment ==
+python=3.13.14 platform=win32
+
+== AC1 funnel stages ==
+[PASS] AC1-count distinct stages = 7 :: codes=['new_lead', 'contacted', 'tour_booked', 'proposal_sent', 'contract', 'signed', 'lost']
+[PASS] AC1-exact 7 stage codes verbatim
+[PASS] AC1-entry_condition non-empty on all 7 rows :: empty=[]
+[PASS] AC1-required_fields non-empty on all 7 rows :: empty=[]
+[PASS] AC1-lost row requires lost_reason :: required_fields=lost_reason
+[PASS] AC1-zh stage names verbatim in funnel md
+[PASS] AC1-zh stage names verbatim in dictionary md
+[PASS] AC1/AC3-ticket terms verbatim in funnel md (进入条件/必填字段/建议停留时限) :: missing=[]
+[PASS] AC1/AC3-ticket terms verbatim in xlsx ZH lookup
+[PASS] AC1-stage codes in funnel md
+[PASS] AC1-xlsx funnel rows == md stage count
+[PASS] AC1-422 fail-closed gate documented
+
+== AC2 amount field ==
+[PASS] AC2-amount field present in xlsx :: found=['est_first_year_contract_value_cents']
+[PASS] AC2-data_type BIGINT :: data_type=BIGINT
+[PASS] AC2-sensitivity L4 :: sensitivity=L4
+[PASS] AC2-zh label carries 分 unit :: label_zh=预计首年签约额（分）
+[PASS] AC2-en rule-table annotation in validation (xlsx)
+[PASS] AC2-zh rule-table annotation in validation (xlsx)
+[PASS] AC2-annotation in dictionary md
+[PASS] AC2-mask_rule non-empty and mask view documented
+[PASS] AC2-annotation coverage = 100% :: missing=[]
+[PASS] AC2-no actual price value in dictionary
+
+== AC3 recommended time limits ==
+[PASS] AC3-limit non-empty on all 7 rows :: empty=[]
+[PASS] AC3-limit values match the documented funnel :: limits={'new_lead': '3d', 'contacted': '7d', 'tour_booked': '5d', 'proposal_sent': '14d', 'contract': '21d', 'signed': '0d', 'lost': '0d'}
+[PASS] AC3-every limit parses as <n>d
+[PASS] AC3-terminal stages are 0d (signed, lost) :: terminal=['signed', 'lost']
+[PASS] AC3-limits in funnel md
+[PASS] funnel md table == xlsx funnel sheet (per-row content diff) :: md_only=[] xlsx_only=[]
+
+== Cross-format & safety ==
+[PASS] 10 attributes/row committed :: columns=10
+[PASS] ZH label lookup present :: zh_rows=34 (fields + 6 funnel-column names)
+[PASS] field count md == xlsx :: md=28 xlsx=28
+[PASS] field set md == xlsx :: md_only=set() xlsx_only=set()
+[PASS] inherited 7 convention columns present :: missing=[]
+[PASS] stage enum row present in dictionary
+[PASS] lost-reason label set present
+[PASS] fictional samples use stub ids
+[PASS] no client name in deliverables
+
+ALL CHECKS PASSED (37/37)

@@ -1,0 +1,23 @@
+============================= test session starts =============================
+platform win32 -- Python 3.13.14, pytest-9.2.0, pluggy-1.7.0 -- <venv-python>
+cachedir: .pytest_cache
+rootdir: <repo-root>
+configfile: pytest.ini
+plugins: anyio-4.16.0
+collecting ... collected 13 items
+
+tests/test_stage_gate.py::test_stage_enum_exactly_seven PASSED           [  7%]
+tests/test_stage_gate.py::test_every_stage_has_entry_condition_and_required_fields PASSED [ 15%]
+tests/test_stage_gate.py::test_every_legal_transition_has_a_trigger PASSED [ 23%]
+tests/test_stage_gate.py::test_recommended_time_limits_all_present PASSED [ 30%]
+tests/test_stage_gate.py::test_lost_without_lost_reason_rejected_422 PASSED [ 38%]
+tests/test_stage_gate.py::test_lost_with_label_outside_set_rejected_422 PASSED [ 46%]
+tests/test_stage_gate.py::test_signed_without_contract_id_rejected_422 PASSED [ 53%]
+tests/test_stage_gate.py::test_illegal_transition_rejected_422 PASSED    [ 61%]
+tests/test_stage_gate.py::test_self_transition_rejected_422 PASSED       [ 69%]
+tests/test_stage_gate.py::test_next_step_required_for_active_stage_422 PASSED [ 76%]
+tests/test_stage_gate.py::test_future_stage_entered_at_rejected_422 PASSED [ 84%]
+tests/test_stage_gate.py::test_missing_initial_evidence_rejected_422 PASSED [ 92%]
+tests/test_stage_gate.py::test_full_happy_path PASSED                    [100%]
+
+============================= 13 passed in 0.90s ==============================

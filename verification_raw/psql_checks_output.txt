@@ -1,0 +1,39 @@
+== AC2: L4 field row from the dictionary ==
+             field_name              |       label_zh       | data_type | sensitivity |                                                                     mask_rule                                                                      |                                                                                             validation                                                                                             
+-------------------------------------+----------------------+-----------+-------------+----------------------------------------------------------------------------------------------------------------------------------------------------+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ est_first_year_contract_value_cents | 预计首年签约额（分） | BIGINT    | L4          | masked in display and export: the mask view returns NULL for the raw cents value and sets l4_masked = true (no raw value leaves the storage layer) | >= 0 integer cents; 由规则表计算，不可手改 (Calculated by the rule table; do not modify manually.); manual UPDATE is rejected by trigger trg_opportunity_amount_no_manual_edit (sql/01_schema.sql)
+(1 row)
+
+== AC1: distinct stage count and the 7 rows with entry conditions ==
+ distinct_stage_count 
+----------------------
+                    7
+(1 row)
+
+     stage     | name_zh  |                               entry_condition                               |                 required_fields                  |    next_states     | recommended_time_limit 
+---------------+----------+-----------------------------------------------------------------------------+--------------------------------------------------+--------------------+------------------------
+ new_lead      | 新线索   | 来源线索上报，线索记录已建立 (lead reported and the lead record exists)     | source_lead_id,org_id,contact_id                 | contacted,lost     | 3d
+ contacted     | 已联系   | 首次有效电话或微信触达完成 (first valid call or chat contact completed)     | contact_method,last_contact_at                   | tour_booked,lost   | 7d
+ tour_booked   | 预约参观 | 客户确认到访时间 (client confirms the visit date)                           | tour_date,attendee_count                         | proposal_sent,lost | 5d
+ proposal_sent | 方案报价 | 报价单已发出 (quotation issued to the client)                               | quotation_no,est_first_year_contract_value_cents | contract,lost      | 14d
+ contract      | 合同     | 双方条款谈定 (contract terms agreed by both sides)                          | contract_id,payment_terms                        | signed,lost        | 21d
+ signed        | 已签约   | 合同签署完成且首款到账 (contract signed and first payment received)         | signed_at,contract_id                            | (terminal)         | 0d
+ lost          | 输单     | 明确放弃或竞争对手成交 (explicit give-up, or the deal went to a competitor) | lost_reason                                      | (terminal)         | 0d
+(7 rows)
+
+== AC2: mask view - raw cents never leave the storage layer ==
+     stage     | est_value_masked_l4 | est_first_year_contract_value_cents 
+---------------+---------------------+-------------------------------------
+ lost          | t                   |                                    
+ proposal_sent | t                   |                                    
+ new_lead      | t                   |                                    
+(3 rows)
+
+== Fail-closed check: INSERT of a lost row without lost_reason ==
+fail-closed behavior: this INSERT violates constraint opportunity_lost_reason_required
+psql:sql/04_checks.sql:26: 错误:  关系 "opportunity" 的新列违反了检查约束 "opportunity_lost_reason_required"
+DETAIL:  失败, 行包含(4bebd6ab-ee96-4634-bde1-b60b17669531, 11148e4e-c852-49c6-9091-5bc410b6e16b, 79bc22dd-7ebc-4003-8073-3bb3c7d1f5f3, null, null, lost, null, null, null, null, null, null, d349c15c-2a23-4738-8f20-a0166144cd9e, null, 2026-12-07 22:00:58.799374+08, null, null, null, null, null, null, null, null, null, 2026-12-07 22:00:58.799374+08, 9bf3c483-4c07-4e23-9917-c229710ef0bf, 2026-12-07 22:00:58.799374+08, null).
+== Rule-table ownership: manual UPDATE of the L4 amount is rejected by trigger ==
+fail-closed behavior: this UPDATE violates trg_opportunity_amount_no_manual_edit (由规则表计算，不可手改)
+psql:sql/04_checks.sql:31: 错误:  est_first_year_contract_value_cents is rule-table owned; manual edit rejected (由规则表计算，不可手改)
+CONTEXT:  在RAISE的第6行的PL/pgSQL函数block_manual_amount_edit()
