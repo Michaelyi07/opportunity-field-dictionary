@@ -23,15 +23,16 @@ runnable stage-transition gate and verification scripts.
 - sql/03_masked_view.sql - dictionary-driven L4 mask view
 - sql/04_checks.sql - psql verification checks
 - tests/test_stage_gate.py - pytest suite for the gate and funnel rules
-- verify_delivery.py - stdlib-only verification of all acceptance criteria
-  against the shipped .md/.xlsx files
+- verify_delivery.py - offline, deterministic verification of all acceptance
+  criteria against the shipped .md/.xlsx files (reads the XLSX with openpyxl,
+  pinned in requirements.txt)
 - build_delivery.py - rebuilds the .md/.xlsx/seed SQL from one data source
 - VERIFICATION.md - raw commands and outputs with environment and versions
 
 ## Run and test
 
-Python 3.11+ required. The pytest suite needs fastapi; verify_delivery.py needs
-nothing beyond the standard library.
+Python 3.11+ required. verify_delivery.py and the pytest suite both need
+openpyxl/fastapi from requirements.txt; neither makes any network request.
 
     python -m venv .venv
     .venv/Scripts/pip install -r requirements.txt   (Windows)

@@ -12,7 +12,7 @@ verification_raw/ (pytest_output.txt, verify_output.txt, psql_checks_output.txt)
 - pytest 9.2.0, pluggy 1.7.0, anyio 4.16.0
 - fastapi 0.165.2 (used by app/stage_gate.py and the test suite)
 - openpyxl 3.1.5 (build-only dependency for build_delivery.py; not needed to verify)
-- verify_delivery.py uses the Python standard library alone (zipfile + xml.etree read the XLSX)
+- verify_delivery.py reads the XLSX with openpyxl 3.1.5 (pinned in requirements.txt); it is fully offline and deterministic, making no network request
 - PostgreSQL: 16.9, compiled by Visual C++ build 1943, 64-bit (psql 16.9); server at 127.0.0.1:5433
 
 ## 1. Gate and funnel rule tests (pytest)
@@ -54,7 +54,7 @@ calls the gate and asserts exc.value.status_code == 422 on the raised
 HTTPException; removing the fail-closed check in app/stage_gate.py makes the
 suite red.
 
-## 2. Document/xlsx acceptance checks (stdlib-only)
+## 2. Document/xlsx acceptance checks (offline, openpyxl)
 
 Command:
 

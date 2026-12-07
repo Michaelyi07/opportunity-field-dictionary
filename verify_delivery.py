@@ -1,21 +1,21 @@
 # -*- coding: utf-8 -*-
 """Delivery verification: real assertions against the shipped .md/.xlsx files.
 
-Stdlib-only (zipfile+xml reads XLSX) so it runs on any Python 3.11+ without
-third-party packages. Usage: python verify_delivery.py
+Offline and deterministic: reads the XLSX with openpyxl (pinned in
+requirements.txt, no network access). Usage: python verify_delivery.py
 """
 from __future__ import annotations
 
 import re
 import sys
-import zipfile
 from pathlib import Path
-from xml.etree import ElementTree as ET
 
 try:
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 except Exception:
     pass
+
+from openpyxl import load_workbook
 
 ROOT = Path(__file__).resolve().parent
 
@@ -32,7 +32,6 @@ LOST_LABELS = ["价格因素", "竞争对手", "需求不匹配", "预算未批"
 INHERITED = ["id", "org_id", "site_id", "created_at", "created_by",
              "updated_at", "deleted_at"]
 
-NS = {"m": "http://schemas.openxmlformats.org/spreadsheetml/2006/main"}
 PASS = []
 
 
@@ -48,36 +47,17 @@ def read_md(rel):
     return (ROOT / rel).read_text(encoding="utf-8")
 
 
-def xlsx_rows(rel, sheet_index=0):
-    """Return cell-text matrix from an XLSX using stdlib only."""
-    with zipfile.ZipFile(ROOT / rel) as z:
-        shared = []
-        if "xl/sharedStrings.xml" in z.namelist():
-            root = ET.fromstring(z.read("xl/sharedStrings.xml"))
-            for si in root.findall("m:si", NS):
-                shared.append("".join(t.text or "" for t in si.iter(
-                    "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}t")))
-        sheet = f"xl/worksheets/sheet{sheet_index + 1}.xml"
-        root = ET.fromstring(z.read(sheet))
+def xlsx_rows(rel, sheet_title):
+    """Return cell-text matrix from an XLSX sheet via openpyxl (read-only)."""
+    wb = load_workbook(ROOT / rel, read_only=True, data_only=True)
+    try:
+        ws = wb[sheet_title]
         rows = []
-        for row in root.findall(".//m:sheetData/m:row", NS):
-            cells = []
-            for c in row.findall("m:c", NS):
-                t = c.get("t")
-                v = c.find("m:v", NS)
-                if t == "inlineStr":
-                    is_el = c.find("m:is", NS)
-                    val = "".join(x.text or "" for x in is_el.iter(
-                        "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}t")) if is_el is not None else ""
-                elif v is None:
-                    val = ""
-                elif t == "s":
-                    val = shared[int(v.text)]
-                else:
-                    val = v.text or ""
-                cells.append(val)
-            rows.append(cells)
+        for row in ws.iter_rows(values_only=True):
+            rows.append(["" if c is None else str(c) for c in row])
         return rows
+    finally:
+        wb.close()
 
 
 def main():
@@ -87,9 +67,9 @@ def main():
     dict_md = read_md("dictionaries/OPPORTUNITY_FIELD_DICTIONARY.md")
     funnel_md = read_md("dictionaries/FUNNEL_STAGE_DEFINITIONS.md")
     samples_md = read_md("examples/fictional_samples.md")
-    dict_rows = xlsx_rows("dictionaries/OPPORTUNITY_DICTIONARY.xlsx", 0)
-    zh_rows = xlsx_rows("dictionaries/OPPORTUNITY_DICTIONARY.xlsx", 1)
-    funnel_rows = xlsx_rows("dictionaries/OPPORTUNITY_DICTIONARY.xlsx", 2)
+    dict_rows = xlsx_rows("dictionaries/OPPORTUNITY_DICTIONARY.xlsx", "Field dictionary")
+    zh_rows = xlsx_rows("dictionaries/OPPORTUNITY_DICTIONARY.xlsx", "Field name (ZH)")
+    funnel_rows = xlsx_rows("dictionaries/OPPORTUNITY_DICTIONARY.xlsx", "Funnel stages")
 
     # --- AC1: 7 stages (incl. lost) with entry conditions + required fields ---
     print("\n== AC1 funnel stages ==")
