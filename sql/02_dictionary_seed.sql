@@ -20,7 +20,8 @@ INSERT INTO opportunity_field_dictionary
      mask_rule, enum_or_dict, validation, source_system, update_freq)
 VALUES
     ('source_lead_id', '来源线索', 'UUID', '36', 'Y', 'internal', 'none', 'FK -> lead (stub)', 'must reference an existing lead record; fictional data only', 'lead service (stub)', 'on_create'),
-    ('org_id', '企业', 'UUID', '36', 'Y', 'internal', 'none', 'unified convention column; in this single-client private deployment org_id references the enterprise record (member/prospect company); FK -> org (stub)', 'must exist; fictional data only', 'enterprise master data service (stub)', 'on_create'),
+    ('org_id', '组织', 'UUID', '36', 'Y', 'internal', 'none', 'unified convention column: organization scope of the row (data ownership); every business table carries it alongside site_id and created_at', 'mandatory', 'platform', 'immutable'),
+    ('company_id', '企业', 'UUID', '36', 'Y', 'internal', 'none', 'FK -> company (stub); the CRM company table is companies(id, org_id, ...)', 'must reference an existing company record in org_id scope; fictional data only', 'CRM company table (stub)', 'on_create'),
     ('contact_id', '联系人', 'UUID', '36', 'Y', 'internal', 'none', 'FK -> contact (stub)', 'must exist in org_id scope; fictional data only', 'CRM contact (stub)', 'on_create'),
     ('stage', '阶段', 'VARCHAR', '24', 'Y', 'internal', 'none', '新线索 new_lead|已联系 contacted|预约参观 tour_booked|方案报价 proposal_sent|合同 contract|已签约 signed|输单 lost', 'must follow the 7-stage funnel transition table in FUNNEL_STAGE_DEFINITIONS; illegal transitions and missing evidence fields are rejected with HTTP 422', 'funnel stage definitions (this ticket)', 'on_transition'),
     ('est_first_year_contract_value_cents', '预计首年签约额（分）', 'BIGINT', '-', 'Y', 'L4', 'masked in display and export: the mask view returns NULL for the raw cents value and sets l4_masked = true (no raw value leaves the storage layer)', 'rule-table output', '>= 0 integer cents; 由规则表计算，不可手改 (Calculated by the rule table; do not modify manually.); manual UPDATE is rejected by trigger trg_opportunity_amount_no_manual_edit (sql/01_schema.sql)', 'price rule table (stub)', 'rule_derived'),
@@ -63,7 +64,7 @@ INSERT INTO funnel_stage_definition
     (sort_order, stage, name_zh, entry_condition, required_fields,
      next_states, recommended_time_limit)
 VALUES
-    ('1', 'new_lead', '新线索', '来源线索上报，线索记录已建立 (lead reported and the lead record exists)', 'source_lead_id,org_id,contact_id', 'contacted,lost', '3d'),
+    ('1', 'new_lead', '新线索', '来源线索上报，线索记录已建立 (lead reported and the lead record exists)', 'source_lead_id,company_id,contact_id', 'contacted,lost', '3d'),
     ('2', 'contacted', '已联系', '首次有效电话或微信触达完成 (first valid call or chat contact completed)', 'contact_method,last_contact_at', 'tour_booked,lost', '7d'),
     ('3', 'tour_booked', '预约参观', '客户确认到访时间 (client confirms the visit date)', 'tour_date,attendee_count', 'proposal_sent,lost', '5d'),
     ('4', 'proposal_sent', '方案报价', '报价单已发出 (quotation issued to the client)', 'quotation_no,est_first_year_contract_value_cents', 'contract,lost', '14d'),
@@ -73,7 +74,7 @@ VALUES
 
 -- Fictional sample opportunity rows (fabricated data only).
 INSERT INTO opportunity
-    (id, org_id, site_id, source_lead_id, contact_id, stage,
+    (id, org_id, site_id, company_id, source_lead_id, contact_id, stage,
      est_first_year_contract_value_cents, intended_membership_tier,
      workstation_count, private_office_area_min_sqm,
      private_office_area_max_sqm, expected_sign_date, owner_id,
@@ -83,20 +84,20 @@ INSERT INTO opportunity
      updated_at, deleted_at)
 VALUES
     (gen_random_uuid(), gen_random_uuid(), gen_random_uuid(),
-     gen_random_uuid(), gen_random_uuid(), 'new_lead', NULL, NULL,
+     gen_random_uuid(), gen_random_uuid(), gen_random_uuid(), 'new_lead', NULL, NULL,
      NULL, NULL, NULL, NULL, gen_random_uuid(),
      '跟进新上报的线索', now() - interval '1 day', NULL, NULL, NULL,
      NULL, NULL, NULL, NULL, NULL, NULL, now(), gen_random_uuid(),
      now(), NULL),
     (gen_random_uuid(), gen_random_uuid(), gen_random_uuid(),
-     gen_random_uuid(), gen_random_uuid(), 'proposal_sent', 9600000,
+     gen_random_uuid(), gen_random_uuid(), gen_random_uuid(), 'proposal_sent', 9600000,
      '标准', 6, 20, 40, now() + interval '30 days', gen_random_uuid(),
      '等待客户确认报价', now() - interval '3 days', NULL, '电话',
      now() - interval '6 days', now() - interval '5 days', 3,
      'QT-STUB-0001', NULL, NULL, NULL, now(), gen_random_uuid(),
      now(), NULL),
     (gen_random_uuid(), gen_random_uuid(), gen_random_uuid(),
-     gen_random_uuid(), gen_random_uuid(), 'lost', NULL, NULL,
+     gen_random_uuid(), gen_random_uuid(), gen_random_uuid(), 'lost', NULL, NULL,
      NULL, NULL, NULL, NULL, gen_random_uuid(),
      '客户选择竞争对手', now() - interval '10 days', '竞争对手',
      '微信', now() - interval '12 days', now() - interval '11 days',

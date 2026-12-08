@@ -69,7 +69,7 @@ first. Replace these by configuration when the owning tickets land:
 | stub | owning integration |
 |---|---|
 | lead service (source_lead_id) | lead object ticket |
-| enterprise master data service (org_id, 企业) | enterprise master data ticket |
+| CRM company table (company_id, 企业) | CRM company ticket (companies(id, org_id, ...)) |
 | CRM contact (contact_id) | CRM contact object |
 | price rule table (est_first_year_contract_value_cents) | price rule ticket |
 | tier dictionary (intended_membership_tier) | tier dictionary ticket |
@@ -80,10 +80,13 @@ first. Replace these by configuration when the owning tickets land:
 | lost-reason label dictionary (lost_reason, 未成交原因标签) | label dictionary ticket |
 | workflow service (stage transitions) | workbench workflow ticket |
 
-Design note on org_id: the unified conventions require every business table to
-carry org_id. This platform is deployed privately for a single client, so
-org_id references the enterprise record (member/prospect company) rather than
-a per-client tenant key.
+Design note on org_id vs company_id: the unified conventions require every
+business table to carry org_id, the organization-scope column (data ownership),
+alongside site_id and created_at. The enterprise the opportunity is about has
+its own required field company_id, a FK to the CRM company table
+(companies(id, org_id, ...)); the two must not be merged into one column
+because "which organization owns this row" and "which company this deal
+targets" are different facts.
 
 ## Data and confidentiality
 

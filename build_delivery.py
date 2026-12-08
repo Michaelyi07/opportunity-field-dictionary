@@ -118,9 +118,11 @@ manual-edit path and no actual price value in any deliverable.
 
 The unified convention columns `id` (UUID), `org_id`, `site_id`, `created_at`,
 `created_by`, `updated_at`, `deleted_at` are all listed in the inventory above.
-`deleted_at` IS NULL for an active row (soft delete). `org_id` doubles as the
-企业 (enterprise) reference: this platform is deployed privately for a single
-client, and each member/prospect enterprise is one org record.
+`deleted_at` IS NULL for an active row (soft delete). `org_id` is the unified
+organization-scope column (data ownership) carried by every business table
+alongside site_id and created_at; the enterprise the opportunity is about has
+its own field `company_id` (企业), a FK to the CRM company table
+(companies(id, org_id, ...)).
 """
     path = ROOT / "dictionaries" / "OPPORTUNITY_FIELD_DICTIONARY.md"
     path.write_text(text, encoding="utf-8")
@@ -315,7 +317,7 @@ def write_seed_sql():
         "",
         "-- Fictional sample opportunity rows (fabricated data only).",
         "INSERT INTO opportunity",
-        "    (id, org_id, site_id, source_lead_id, contact_id, stage,",
+        "    (id, org_id, site_id, company_id, source_lead_id, contact_id, stage,",
         "     est_first_year_contract_value_cents, intended_membership_tier,",
         "     workstation_count, private_office_area_min_sqm,",
         "     private_office_area_max_sqm, expected_sign_date, owner_id,",
@@ -325,20 +327,20 @@ def write_seed_sql():
         "     updated_at, deleted_at)",
         "VALUES",
         "    (gen_random_uuid(), gen_random_uuid(), gen_random_uuid(),",
-        "     gen_random_uuid(), gen_random_uuid(), 'new_lead', NULL, NULL,",
+        "     gen_random_uuid(), gen_random_uuid(), gen_random_uuid(), 'new_lead', NULL, NULL,",
         "     NULL, NULL, NULL, NULL, gen_random_uuid(),",
         "     '跟进新上报的线索', now() - interval '1 day', NULL, NULL, NULL,",
         "     NULL, NULL, NULL, NULL, NULL, NULL, now(), gen_random_uuid(),",
         "     now(), NULL),",
         "    (gen_random_uuid(), gen_random_uuid(), gen_random_uuid(),",
-        "     gen_random_uuid(), gen_random_uuid(), 'proposal_sent', 9600000,",
+        "     gen_random_uuid(), gen_random_uuid(), gen_random_uuid(), 'proposal_sent', 9600000,",
         "     '标准', 6, 20, 40, now() + interval '30 days', gen_random_uuid(),",
         "     '等待客户确认报价', now() - interval '3 days', NULL, '电话',",
         "     now() - interval '6 days', now() - interval '5 days', 3,",
         "     'QT-STUB-0001', NULL, NULL, NULL, now(), gen_random_uuid(),",
         "     now(), NULL),",
         "    (gen_random_uuid(), gen_random_uuid(), gen_random_uuid(),",
-        "     gen_random_uuid(), gen_random_uuid(), 'lost', NULL, NULL,",
+        "     gen_random_uuid(), gen_random_uuid(), gen_random_uuid(), 'lost', NULL, NULL,",
         "     NULL, NULL, NULL, NULL, gen_random_uuid(),",
         "     '客户选择竞争对手', now() - interval '10 days', '竞争对手',",
         "     '微信', now() - interval '12 days', now() - interval '11 days',",

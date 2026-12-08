@@ -5,8 +5,9 @@
 
 CREATE TABLE IF NOT EXISTS opportunity (
     id                                 UUID         PRIMARY KEY DEFAULT gen_random_uuid(),
-    org_id                             UUID         NOT NULL,            -- 企业 (enterprise record; single-client private deployment)
+    org_id                             UUID         NOT NULL,            -- 组织 (unified convention column: organization scope / data ownership)
     site_id                            UUID         NOT NULL,
+    company_id                         UUID         NOT NULL,            -- 企业 (FK -> company; the CRM company table is companies(id, org_id, ...))
     source_lead_id                     UUID,                             -- 来源线索
     contact_id                         UUID,                             -- 联系人
     stage                              VARCHAR(24)  NOT NULL,            -- 阶段
@@ -68,6 +69,8 @@ FOR EACH ROW EXECUTE FUNCTION block_manual_amount_edit();
 
 COMMENT ON COLUMN opportunity.est_first_year_contract_value_cents IS
     '预计首年签约额（分）; BIGINT integer cents; sensitivity L4; 由规则表计算，不可手改 (Calculated by the rule table; do not modify manually.)';
+COMMENT ON COLUMN opportunity.company_id IS
+    '企业: FK -> company (the CRM company table is companies(id, org_id, ...)); mandatory';
 COMMENT ON COLUMN opportunity.stage IS
     '阶段 enum: 新线索 new_lead | 已联系 contacted | 预约参观 tour_booked | 方案报价 proposal_sent | 合同 contract | 已签约 signed | 输单 lost';
 COMMENT ON COLUMN opportunity.lost_reason IS

@@ -22,6 +22,7 @@ NOW = datetime(2026, 12, 8, 12, 0, 0, tzinfo=timezone.utc)
 def base_evidence():
     return {
         "org_id": "org-stub-1", "site_id": "site-stub-1",
+        "company_id": "company-stub-1",
         "source_lead_id": "lead-stub-1", "contact_id": "contact-stub-1",
         "owner_id": "owner-stub-1", "created_by": "creator-stub-1",
         "next_step": "跟进新上报的线索",
@@ -164,6 +165,13 @@ def test_missing_initial_evidence_rejected_422():
         validate_stage_record(rec, now=NOW)
     assert exc.value.status_code == 422
     assert "source_lead_id" in exc.value.detail
+    assert "company_id" in exc.value.detail  # 企业 is its own required field
+
+
+def test_company_and_org_are_distinct_columns():
+    rec = new_opportunity(base_evidence(), now=NOW)
+    assert rec["company_id"] == "company-stub-1"  # the enterprise the deal targets
+    assert rec["org_id"] == "org-stub-1"          # the organization scope of the row
 
 
 def test_full_happy_path():

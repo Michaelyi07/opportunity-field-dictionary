@@ -25,7 +25,7 @@ HTTP 422.
 
 | code | name_zh | entry_condition | required_fields | next_states | recommended_time_limit |
 |---|---|---|---|---|---|
-| new_lead | 新线索 | 来源线索上报，线索记录已建立 (lead reported and the lead record exists) | source_lead_id, org_id, contact_id | contacted, lost | 3d |
+| new_lead | 新线索 | 来源线索上报，线索记录已建立 (lead reported and the lead record exists) | source_lead_id, company_id, contact_id | contacted, lost | 3d |
 | contacted | 已联系 | 首次有效电话或微信触达完成 (first valid call or chat contact completed) | contact_method, last_contact_at | tour_booked, lost | 7d |
 | tour_booked | 预约参观 | 客户确认到访时间 (client confirms the visit date) | tour_date, attendee_count | proposal_sent, lost | 5d |
 | proposal_sent | 方案报价 | 报价单已发出 (quotation issued to the client) | quotation_no, est_first_year_contract_value_cents | contract, lost | 14d |

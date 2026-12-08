@@ -12,7 +12,7 @@
 
      stage     | name_zh  |                               entry_condition                               |                 required_fields                  |    next_states     | recommended_time_limit 
 ---------------+----------+-----------------------------------------------------------------------------+--------------------------------------------------+--------------------+------------------------
- new_lead      | 新线索   | 来源线索上报，线索记录已建立 (lead reported and the lead record exists)     | source_lead_id,org_id,contact_id                 | contacted,lost     | 3d
+ new_lead      | 新线索   | 来源线索上报，线索记录已建立 (lead reported and the lead record exists)     | source_lead_id,company_id,contact_id             | contacted,lost     | 3d
  contacted     | 已联系   | 首次有效电话或微信触达完成 (first valid call or chat contact completed)     | contact_method,last_contact_at                   | tour_booked,lost   | 7d
  tour_booked   | 预约参观 | 客户确认到访时间 (client confirms the visit date)                           | tour_date,attendee_count                         | proposal_sent,lost | 5d
  proposal_sent | 方案报价 | 报价单已发出 (quotation issued to the client)                               | quotation_no,est_first_year_contract_value_cents | contract,lost      | 14d
@@ -32,7 +32,7 @@
 == Fail-closed check: INSERT of a lost row without lost_reason ==
 fail-closed behavior: this INSERT violates constraint opportunity_lost_reason_required
 psql:sql/04_checks.sql:26: 错误:  关系 "opportunity" 的新列违反了检查约束 "opportunity_lost_reason_required"
-DETAIL:  失败, 行包含(4bebd6ab-ee96-4634-bde1-b60b17669531, 11148e4e-c852-49c6-9091-5bc410b6e16b, 79bc22dd-7ebc-4003-8073-3bb3c7d1f5f3, null, null, lost, null, null, null, null, null, null, d349c15c-2a23-4738-8f20-a0166144cd9e, null, 2026-12-07 22:00:58.799374+08, null, null, null, null, null, null, null, null, null, 2026-12-07 22:00:58.799374+08, 9bf3c483-4c07-4e23-9917-c229710ef0bf, 2026-12-07 22:00:58.799374+08, null).
+DETAIL:  失败, 行包含(0a030f48-0f82-470b-8074-d2ad2afc19e0, 9fca9c9f-d9d7-432f-b6d9-6fc8a7f2d55e, 849fa855-065a-4e88-9f9b-5baed074e2cc, b39af6a6-2e11-45d1-9bc3-b6c989993758, null, null, lost, null, null, null, null, null, null, cff0b6b9-2249-49a2-90bf-20ffec18733c, null, 2026-12-08 18:41:20.380881+08, null, null, null, null, null, null, null, null, null, 2026-12-08 18:41:20.380881+08, 093d5f0d-c026-48bc-b269-dc3cd04997d6, 2026-12-08 18:41:20.380881+08, null).
 == Rule-table ownership: manual UPDATE of the L4 amount is rejected by trigger ==
 fail-closed behavior: this UPDATE violates trg_opportunity_amount_no_manual_edit (由规则表计算，不可手改)
 psql:sql/04_checks.sql:31: 错误:  est_first_year_contract_value_cents is rule-table owned; manual edit rejected (由规则表计算，不可手改)

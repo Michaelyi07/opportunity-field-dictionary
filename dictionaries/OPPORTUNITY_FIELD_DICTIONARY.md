@@ -11,7 +11,8 @@ deliverable.
 | field_name | data_type | length | required | sensitivity | mask_rule | enum_or_dict | validation | source_system | update_freq |
 |---|---|---|---|---|---|---|---|---|---|
 | source_lead_id | UUID | 36 | Y | internal | none | FK -> lead (stub) | must reference an existing lead record; fictional data only | lead service (stub) | on_create |
-| org_id | UUID | 36 | Y | internal | none | unified convention column; in this single-client private deployment org_id references the enterprise record (member/prospect company); FK -> org (stub) | must exist; fictional data only | enterprise master data service (stub) | on_create |
+| org_id | UUID | 36 | Y | internal | none | unified convention column: organization scope of the row (data ownership); every business table carries it alongside site_id and created_at | mandatory | platform | immutable |
+| company_id | UUID | 36 | Y | internal | none | FK -> company (stub); the CRM company table is companies(id, org_id, ...) | must reference an existing company record in org_id scope; fictional data only | CRM company table (stub) | on_create |
 | contact_id | UUID | 36 | Y | internal | none | FK -> contact (stub) | must exist in org_id scope; fictional data only | CRM contact (stub) | on_create |
 | stage | VARCHAR | 24 | Y | internal | none | 新线索 new_lead\|已联系 contacted\|预约参观 tour_booked\|方案报价 proposal_sent\|合同 contract\|已签约 signed\|输单 lost | must follow the 7-stage funnel transition table in FUNNEL_STAGE_DEFINITIONS; illegal transitions and missing evidence fields are rejected with HTTP 422 | funnel stage definitions (this ticket) | on_transition |
 | est_first_year_contract_value_cents | BIGINT | - | Y | L4 | masked in display and export: the mask view returns NULL for the raw cents value and sets l4_masked = true (no raw value leaves the storage layer) | rule-table output | >= 0 integer cents; 由规则表计算，不可手改 (Calculated by the rule table; do not modify manually.); manual UPDATE is rejected by trigger trg_opportunity_amount_no_manual_edit (sql/01_schema.sql) | price rule table (stub) | rule_derived |
@@ -48,7 +49,8 @@ of the XLSX and below:
 | field_name | label_zh |
 |---|---|
 | source_lead_id | 来源线索 |
-| org_id | 企业 |
+| org_id | 组织 |
+| company_id | 企业 |
 | contact_id | 联系人 |
 | stage | 阶段 |
 | est_first_year_contract_value_cents | 预计首年签约额（分） |
@@ -104,6 +106,8 @@ manual-edit path and no actual price value in any deliverable.
 
 The unified convention columns `id` (UUID), `org_id`, `site_id`, `created_at`,
 `created_by`, `updated_at`, `deleted_at` are all listed in the inventory above.
-`deleted_at` IS NULL for an active row (soft delete). `org_id` doubles as the
-企业 (enterprise) reference: this platform is deployed privately for a single
-client, and each member/prospect enterprise is one org record.
+`deleted_at` IS NULL for an active row (soft delete). `org_id` is the unified
+organization-scope column (data ownership) carried by every business table
+alongside site_id and created_at; the enterprise the opportunity is about has
+its own field `company_id` (企业), a FK to the CRM company table
+(companies(id, org_id, ...)).

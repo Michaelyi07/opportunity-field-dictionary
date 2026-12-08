@@ -37,13 +37,15 @@ python=3.13.14 platform=win32
 
 == Cross-format & safety ==
 [PASS] 10 attributes/row committed :: columns=10
-[PASS] ZH label lookup present :: zh_rows=34 (fields + 6 funnel-column names)
-[PASS] field count md == xlsx :: md=28 xlsx=28
+[PASS] ZH label lookup present :: zh_rows=35 (fields + 6 funnel-column names)
+[PASS] field count md == xlsx :: md=29 xlsx=29
 [PASS] field set md == xlsx :: md_only=set() xlsx_only=set()
 [PASS] inherited 7 convention columns present :: missing=[]
+[PASS] company_id present as its own field (企业) :: label_zh=企业
+[PASS] org_id is the organization-scope column (not the enterprise) :: label_zh=组织
 [PASS] stage enum row present in dictionary
 [PASS] lost-reason label set present
 [PASS] fictional samples use stub ids
 [PASS] no client name in deliverables
 
-ALL CHECKS PASSED (37/37)
+ALL CHECKS PASSED (39/39)

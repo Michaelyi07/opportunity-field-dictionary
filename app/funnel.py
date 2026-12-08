@@ -24,7 +24,7 @@ class Stage:
 STAGES = [
     Stage("new_lead", "新线索",
           "来源线索上报，线索记录已建立 (lead reported and the lead record exists)",
-          ("source_lead_id", "org_id", "contact_id"),
+          ("source_lead_id", "company_id", "contact_id"),
           ("contacted", "lost"), "3d"),
     Stage("contacted", "已联系",
           "首次有效电话或微信触达完成 (first valid call or chat contact completed)",

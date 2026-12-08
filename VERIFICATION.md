@@ -1,8 +1,11 @@
 # Verification Record (S1-DD-006)
 
-All commands below were actually run from the repository root on the delivery
-date 2026-12-07; every output block is copied verbatim from the captured raw
-output. The unabridged captured outputs are also shipped in
+All commands below were actually run from the repository root; the initial
+delivery run was on 2026-12-07 and every command was re-run on 2026-12-08 for
+rework round 1 (enterprise field company_id added, org_id restored to the
+organization-scope column); every output block is copied verbatim from the
+captured raw output of the 2026-12-08 run. The unabridged captured outputs are
+also shipped in
 verification_raw/ (pytest_output.txt, verify_output.txt, psql_checks_output.txt).
 
 ## Environment and versions (measured at run time)
@@ -30,29 +33,32 @@ cachedir: .pytest_cache
 rootdir: <repo-root>
 configfile: pytest.ini
 plugins: anyio-4.16.0
-collecting ... collected 13 items
+collecting ... collected 14 items
 
 tests/test_stage_gate.py::test_stage_enum_exactly_seven PASSED           [  7%]
-tests/test_stage_gate.py::test_every_stage_has_entry_condition_and_required_fields PASSED [ 15%]
-tests/test_stage_gate.py::test_every_legal_transition_has_a_trigger PASSED [ 23%]
-tests/test_stage_gate.py::test_recommended_time_limits_all_present PASSED [ 30%]
-tests/test_stage_gate.py::test_lost_without_lost_reason_rejected_422 PASSED [ 38%]
-tests/test_stage_gate.py::test_lost_with_label_outside_set_rejected_422 PASSED [ 46%]
-tests/test_stage_gate.py::test_signed_without_contract_id_rejected_422 PASSED [ 53%]
-tests/test_stage_gate.py::test_illegal_transition_rejected_422 PASSED    [ 61%]
-tests/test_stage_gate.py::test_self_transition_rejected_422 PASSED       [ 69%]
-tests/test_stage_gate.py::test_next_step_required_for_active_stage_422 PASSED [ 76%]
-tests/test_stage_gate.py::test_future_stage_entered_at_rejected_422 PASSED [ 84%]
-tests/test_stage_gate.py::test_missing_initial_evidence_rejected_422 PASSED [ 92%]
+tests/test_stage_gate.py::test_every_stage_has_entry_condition_and_required_fields PASSED [ 14%]
+tests/test_stage_gate.py::test_every_legal_transition_has_a_trigger PASSED [ 21%]
+tests/test_stage_gate.py::test_recommended_time_limits_all_present PASSED [ 28%]
+tests/test_stage_gate.py::test_lost_without_lost_reason_rejected_422 PASSED [ 35%]
+tests/test_stage_gate.py::test_lost_with_label_outside_set_rejected_422 PASSED [ 42%]
+tests/test_stage_gate.py::test_signed_without_contract_id_rejected_422 PASSED [ 50%]
+tests/test_stage_gate.py::test_illegal_transition_rejected_422 PASSED    [ 57%]
+tests/test_stage_gate.py::test_self_transition_rejected_422 PASSED       [ 64%]
+tests/test_stage_gate.py::test_next_step_required_for_active_stage_422 PASSED [ 71%]
+tests/test_stage_gate.py::test_future_stage_entered_at_rejected_422 PASSED [ 78%]
+tests/test_stage_gate.py::test_missing_initial_evidence_rejected_422 PASSED [ 85%]
+tests/test_stage_gate.py::test_company_and_org_are_distinct_columns PASSED [ 92%]
 tests/test_stage_gate.py::test_full_happy_path PASSED                    [100%]
 
-============================= 13 passed in 0.90s ==============================
+============================= 14 passed in 0.81s ==============================
 ```
 
 The 422 assertions are real: e.g. test_lost_without_lost_reason_rejected_422
 calls the gate and asserts exc.value.status_code == 422 on the raised
 HTTPException; removing the fail-closed check in app/stage_gate.py makes the
-suite red.
+suite red. test_company_and_org_are_distinct_columns locks the rework-round
+fix: company_id (企业, the enterprise the deal targets) and org_id (组织, the
+organization scope of the row) are distinct required columns.
 
 ## 2. Document/xlsx acceptance checks (offline, openpyxl)
 
@@ -102,16 +108,18 @@ python=3.13.14 platform=win32
 
 == Cross-format & safety ==
 [PASS] 10 attributes/row committed :: columns=10
-[PASS] ZH label lookup present :: zh_rows=34 (fields + 6 funnel-column names)
-[PASS] field count md == xlsx :: md=28 xlsx=28
+[PASS] ZH label lookup present :: zh_rows=35 (fields + 6 funnel-column names)
+[PASS] field count md == xlsx :: md=29 xlsx=29
 [PASS] field set md == xlsx :: md_only=set() xlsx_only=set()
 [PASS] inherited 7 convention columns present :: missing=[]
+[PASS] company_id present as its own field (企业) :: label_zh=企业
+[PASS] org_id is the organization-scope column (not the enterprise) :: label_zh=组织
 [PASS] stage enum row present in dictionary
 [PASS] lost-reason label set present
 [PASS] fictional samples use stub ids
 [PASS] no client name in deliverables
 
-ALL CHECKS PASSED (37/37)
+ALL CHECKS PASSED (39/39)
 ```
 
 ## 3. PostgreSQL 16 database verification
@@ -125,7 +133,7 @@ database `opportunity_dictionary` was created fresh for this run:
     psql -h 127.0.0.1 -p 5433 -U postgres -v ON_ERROR_STOP=1 -d opportunity_dictionary -f sql/03_masked_view.sql
 
 Applied results: CREATE TABLE / CREATE FUNCTION / CREATE TRIGGER /
-CREATE INDEX / COMMENT, INSERT 0 28 (dictionary rows), INSERT 0 7 (funnel
+CREATE INDEX / COMMENT, INSERT 0 29 (dictionary rows), INSERT 0 7 (funnel
 rows), INSERT 0 3 (fictional samples), CREATE VIEW. Then:
 
     psql -h 127.0.0.1 -p 5433 -U postgres -d opportunity_dictionary -f sql/04_checks.sql
@@ -147,7 +155,7 @@ Raw output (verbatim):
 
      stage     | name_zh  |                               entry_condition                               |                 required_fields                  |    next_states     | recommended_time_limit 
 ---------------+----------+-----------------------------------------------------------------------------+--------------------------------------------------+--------------------+------------------------
- new_lead      | 新线索   | 来源线索上报，线索记录已建立 (lead reported and the lead record exists)     | source_lead_id,org_id,contact_id                 | contacted,lost     | 3d
+ new_lead      | 新线索   | 来源线索上报，线索记录已建立 (lead reported and the lead record exists)     | source_lead_id,company_id,contact_id             | contacted,lost     | 3d
  contacted     | 已联系   | 首次有效电话或微信触达完成 (first valid call or chat contact completed)     | contact_method,last_contact_at                   | tour_booked,lost   | 7d
  tour_booked   | 预约参观 | 客户确认到访时间 (client confirms the visit date)                           | tour_date,attendee_count                         | proposal_sent,lost | 5d
  proposal_sent | 方案报价 | 报价单已发出 (quotation issued to the client)                               | quotation_no,est_first_year_contract_value_cents | contract,lost      | 14d
@@ -167,7 +175,7 @@ Raw output (verbatim):
 == Fail-closed check: INSERT of a lost row without lost_reason ==
 fail-closed behavior: this INSERT violates constraint opportunity_lost_reason_required
 psql:sql/04_checks.sql:26: 错误:  关系 "opportunity" 的新列违反了检查约束 "opportunity_lost_reason_required"
-DETAIL:  失败, 行包含(4bebd6ab-ee96-4634-bde1-b60b17669531, 11148e4e-c852-49c6-9091-5bc410b6e16b, 79bc22dd-7ebc-4003-8073-3bb3c7d1f5f3, null, null, lost, null, null, null, null, null, null, d349c15c-2a23-4738-8f20-a0166144cd9e, null, 2026-12-07 22:00:58.799374+08, null, null, null, null, null, null, null, null, null, 2026-12-07 22:00:58.799374+08, 9bf3c483-4c07-4e23-9917-c229710ef0bf, 2026-12-07 22:00:58.799374+08, null).
+DETAIL:  失败, 行包含(0a030f48-0f82-470b-8074-d2ad2afc19e0, 9fca9c9f-d9d7-432f-b6d9-6fc8a7f2d55e, 849fa855-065a-4e88-9f9b-5baed074e2cc, b39af6a6-2e11-45d1-9bc3-b6c989993758, null, null, lost, null, null, null, null, null, null, cff0b6b9-2249-49a2-90bf-20ffec18733c, null, 2026-12-08 18:41:20.380881+08, null, null, null, null, null, null, null, null, null, 2026-12-08 18:41:20.380881+08, 093d5f0d-c026-48bc-b269-dc3cd04997d6, 2026-12-08 18:41:20.380881+08, null).
 == Rule-table ownership: manual UPDATE of the L4 amount is rejected by trigger ==
 fail-closed behavior: this UPDATE violates trg_opportunity_amount_no_manual_edit (由规则表计算，不可手改)
 psql:sql/04_checks.sql:31: 错误:  est_first_year_contract_value_cents is rule-table owned; manual edit rejected (由规则表计算，不可手改)
@@ -190,10 +198,12 @@ with HTTP 422.
 1. "7 个阶段（含输单）各写明进入条件与必填字段" - the 7-row funnel table in
    dictionaries/FUNNEL_STAGE_DEFINITIONS.md (and XLSX sheet "Funnel stages")
    lists every stage with 进入条件 (entry_condition) and 必填字段
-   (required_fields); checks AC1-* in section 2 (all 7 rows non-empty, lost
-   requires lost_reason) and the psql table in section 3 (7 rows printed from
-   funnel_stage_definition, COUNT(DISTINCT stage) = 7); the fail-closed 422
-   behavior is proven by pytest and by the database constraint.
+   (required_fields); new_lead requires source_lead_id, company_id (企业, its
+   own required field, FK -> company) and contact_id; checks AC1-* in section 2
+   (all 7 rows non-empty, lost requires lost_reason) and the psql table in
+   section 3 (7 rows printed from funnel_stage_definition,
+   COUNT(DISTINCT stage) = 7); the fail-closed 422 behavior is proven by pytest
+   and by the database constraint.
 2. "预计首年签约额以分为单位并标为 L4" - the dictionary row
    est_first_year_contract_value_cents carries label_zh 预计首年签约额（分）,
    data_type BIGINT, sensitivity L4, the rule-table annotation, and the mask

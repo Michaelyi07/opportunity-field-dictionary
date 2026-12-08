@@ -196,6 +196,12 @@ def main():
     check("inherited 7 convention columns present",
           set(INHERITED).issubset(set(xlsx_fields)),
           f"missing={sorted(set(INHERITED) - set(xlsx_fields))}")
+    check("company_id present as its own field (企业)",
+          "company_id" in xlsx_fields and zh_lookup.get("company_id") == "企业",
+          f"label_zh={zh_lookup.get('company_id')}")
+    check("org_id is the organization-scope column (not the enterprise)",
+          zh_lookup.get("org_id") == "组织",
+          f"label_zh={zh_lookup.get('org_id')}")
     check("stage enum row present in dictionary",
           "stage" in xlsx_fields and all(c in dict_md for c in STAGE_CODES))
     check("lost-reason label set present",
